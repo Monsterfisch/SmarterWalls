@@ -252,8 +252,9 @@ local SPREAD_WALL_SIZE = 11
 local AOB_SPREAD_ANY = "81 FD A0 0F 00 00 7C 1E"
 local SPREAD_ANY_SIZE = 8
 
--- updateUnits, a live unit about to be updated: add edx, 1 / mov [esi], edx.
-local AOB_UNIT_TICK = "83 C2 01 89 16 8B 15 ? ? ? ? 69 D2 90 04 00 00 33 C9 66 89 8C 32 AE 09 00 00"
+-- updateUnits, a live unit about to be updated: add edx, 1 / mov [esi], edx. Found past those
+-- five bytes, which Custom Projectiles may redirect to its own handler.
+local AOB_UNIT_TICK = "8B 15 ? ? ? ? 69 D2 90 04 00 00 33 C9 66 89 8C 32 AE 09 00 00"
 local UNIT_TICK_SIZE = 5
 -- The game tick counter: mov ecx, [edi+0x998] / mov edx, [ticks] in updateUnits. The mask load
 -- before it is patched by other modules.
@@ -386,6 +387,16 @@ local function assemble(script, values)
     end
   end
   return core.allocateAssembly(script, used)
+end
+
+-- The handler another extension redirected this entry to with a jump, or nil. That handler
+-- runs the replaced instructions itself; a jump into the game image is not one.
+local function redirectedTo(address)
+  if (core.readByte(address) & 0xFF) ~= 0xE9 then return nil end
+  local target = (address + 5 + core.readInteger(address + 1)) & 0xFFFFFFFF
+  local imageEnd = 0x400000 + core.readInteger(0x400000 + core.readInteger(0x40003C) + 0x50)
+  if target >= 0x400000 and target < imageEnd then return nil end
+  return target
 end
 
 local function jumpCode(address, target, size)
@@ -1195,7 +1206,9 @@ local function enable(self, config)
 
       m.setPosition = scan(AOB_SET_POSITION, "where a unit is put down")
       m.setDestination = scan(AOB_SET_DESTINATION, "the unit route search") - SET_DESTINATION_START
-      local tick = scan(AOB_UNIT_TICK, "the unit update loop")
+      local tick = scan(AOB_UNIT_TICK, "the unit update loop") - UNIT_TICK_SIZE
+      local chain = redirectedTo(tick)
+      if not chain then expectBytes(tick, { 0x83, 0xC2, 0x01, 0x89, 0x16 }, "the unit update loop") end
       local pushOff = luaFunction("moving a unit off a crenellation", makePushOff(m))
       counts = core.allocate(MAX_UNITS * 5, true)
       local long = math.min(255, math.max(1,
@@ -1204,7 +1217,7 @@ local function enable(self, config)
         STATE = data, TICKS = ticks,
         UNITS_OFF = UNITS_FROM_STATE, TILES = TILES, FLAGS = m.tms + TMS_FLAGS, PUSH_OFF = pushOff,
         MAX_UNITS = MAX_UNITS, COUNTS = counts, LAST = counts + MAX_UNITS, LONG = long,
-        RESUME = tick + UNIT_TICK_SIZE,
+        RESUME = tick + UNIT_TICK_SIZE, CHAIN = chain or 0,
       }), UNIT_TICK_SIZE)
     end)
   end

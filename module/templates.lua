@@ -341,9 +341,13 @@ limit:
   call PUSH_OFF
 done:
   popad
+if CHAIN = 0
   add edx, 1
   mov [esi], edx
   jmp RESUME
+else
+  jmp CHAIN
+end if
 ]]
 
 -- placeWalls, a new crenellation: replaces call hasOnlyTowerNeighborsNoWalls(tile, y), whose two
