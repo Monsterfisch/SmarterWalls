@@ -12,5 +12,5 @@ meta:
   version: 1.0.0
 dependencies:
   framework: ^3.0.7
-  frontend: '>=1.0.17 <2.0.0'
+  frontend: '>=1.0.17'
   smarter-walls: ^1.0.26
