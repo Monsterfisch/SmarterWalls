@@ -394,8 +394,8 @@ end
 local function redirectedTo(address)
   if (core.readByte(address) & 0xFF) ~= 0xE9 then return nil end
   local target = (address + 5 + core.readInteger(address + 1)) & 0xFFFFFFFF
-  local imageEnd = 0x400000 + core.readInteger(0x400000 + core.readInteger(0x40003C) + 0x50)
-  if target >= 0x400000 and target < imageEnd then return nil end
+  local imageFirst, imageLast = ucp.internal.getMainImageRange()
+  if target >= imageFirst and target <= imageLast then return nil end
   return target
 end
 
