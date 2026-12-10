@@ -38,3 +38,7 @@ cat_building_repair_qol: Bauen und Reparieren
 cat_castle_access: Burgzugang und Verteidigungsanlagen
 cat_siege_sapping: Belagerung und Untergraben
 cat_walls_ladders: Mauern, Treppen und Leitern
+repair_radius: Reparatur-Radius um die gezogene Mauer
+repair_radius_tooltip: Beschädigte Mauerfelder bis zu so vielen Feldern neben der gezogenen Linie werden mit repariert, die nächsten am Startpunkt zuerst. Reicht der Stein nicht, werden also die Felder nahe am Start repariert. 0 repariert nur die Felder auf der Linie.
+repair_alt: Alt gedrückt halten, um normal zu bauen
+repair_alt_tooltip: Wird beim Setzen einer Mauer, die auf einem beschädigten Feld beginnt, Alt gehalten, wird sie normal gebaut statt nur zu reparieren.

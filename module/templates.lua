@@ -12,6 +12,29 @@ templates.entry = [[
   mov [ebx + ACTIVE], eax
   mov [ebx + IDX], eax
   mov [ebx + 0x7C], eax
+  ; edx = ALT_REQUEST when the wall is placed / checked / shown with Alt held
+  xor edx, edx
+if FRESH = 1
+  test byte [esp + 0x38], ALT_COMMAND
+  jz alt_stored
+  and byte [esp + 0x38], 0x7F
+  mov edx, ALT_REQUEST
+alt_stored:
+  mov [ebx + PLACE_ALT], edx
+else
+  mov eax, [esp + 0x20]
+  test eax, eax
+  jz alt_key
+  cmp eax, PLACE_RETURN
+  jne alt_key
+  mov edx, [ebx + PLACE_ALT]
+  jmp alt_done
+alt_key:
+  cmp dword [ALT_KEY], 0
+  je alt_done
+  mov edx, ALT_REQUEST
+alt_done:
+end if
   movzx eax, word [esp + 0x38]
   cmp eax, 0x19
   je wanted
@@ -23,6 +46,7 @@ templates.entry = [[
   jne skip
   mov dword [ebx + 0x7C], 1
 wanted:
+  or eax, edx
   mov [ebx + 0x10], eax
   mov eax, [esp + 0x24]
   mov [ebx + 0x14], eax
@@ -42,6 +66,22 @@ wanted:
 skip:
   popad
   ORIGINAL
+  jmp RESUME
+]]
+
+-- The drag handler, as it puts the mapper into the place-wall command (in place of
+-- mov [MAPPER_PARAM], ecx): a wall mapper gets bit ALT_COMMAND while Alt is held.
+templates.altCommand = [[
+  cmp dword [ALT_KEY], 0
+  je put_mapper
+  cmp ecx, 0x19
+  je mark_alt
+  cmp ecx, 0x2E
+  jne put_mapper
+mark_alt:
+  or ecx, ALT_COMMAND
+put_mapper:
+  mov [MAPPER_PARAM], ecx
   jmp RESUME
 ]]
 

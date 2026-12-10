@@ -117,6 +117,26 @@ options:
   category:
   - '{{qol}}'
   - '{{cat_building_repair_qol}}'
+  children:
+  - url: smarter-walls.repairRadius
+    name: smarter-walls-repair-radius
+    display: Number
+    contents:
+      type: integer
+      value: 3
+      min: 0
+      max: 10
+      step: 1
+    header: '{{repair_radius}}'
+    text: '{{repair_radius_tooltip}}'
+  - url: smarter-walls.repairAlt
+    name: smarter-walls-repair-alt
+    display: UCP2Switch
+    contents:
+      type: boolean
+      value: true
+    header: '{{repair_alt}}'
+    text: '{{repair_alt_tooltip}}'
 - url: smarter-walls.crenellationTowers
   name: smarter-walls-crenellation-towers
   display: UCP2Switch
