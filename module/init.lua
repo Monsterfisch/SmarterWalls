@@ -99,7 +99,7 @@ local DEFAULTS = { anyAngle = false, flow = false, aroundWalls = false, stairs =
   crenellations = false, walkableCrenellations = false, diagonalSiege = false, ladderWait = 10,
   crenellationHeights = false, diagonalStuck = false, crenellationAttached = false,
   crenellationTowers = false, stairsLowWalls = false, repairOnly = false, flowTrees = false,
-  lowTowerTiles = false, repairAlt = true, repairRadius = 3 }
+  lowTowerTiles = false, repairAlt = false, repairRadius = 0 }
 
 ---------------------------------------------------------------------------------------
 -- What the game's code looks like where this module touches it
@@ -1361,7 +1361,7 @@ local function enable(self, config)
           end
         end
         if not found or not foundCommand or placeReturn == 0 then
-          log(WARNING, "Smarter Walls: Alt does not switch the repair-only stroke off (the Alt key, "
+          log(ERROR, "Smarter Walls: Alt does not switch the repair-only stroke off (the Alt key, "
             .. "the place-wall command or placeWalls' wall check was not found)")
           placeReturn = 0
         else
