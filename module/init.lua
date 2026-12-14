@@ -751,7 +751,8 @@ local function makeRouter(m, options)
           for dx = -radius, radius do
             local x, y = t[1] + dx, t[2] + dy
             local id = y * MAP_SIZE + x
-            if dx * dx + dy * dy <= radius * radius + radius and not seen[id] then
+            if x >= 0 and y >= 0 and x < MAP_SIZE and y < MAP_SIZE
+                and dx * dx + dy * dy <= radius * radius + radius and not seen[id] then
               seen[id] = true
               if damagedWall(r.tms, x, y) then
                 local ox, oy = x - x1, y - y1
