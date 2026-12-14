@@ -38,3 +38,7 @@ cat_building_repair_qol: ساخت و تعمیر
 cat_castle_access: دسترسی و استحکامات قلعه
 cat_siege_sapping: محاصره و نقب‌زنی
 cat_walls_ladders: دیوارها، پله‌ها و نردبان‌ها
+repair_radius: Repair radius around the drawn wall
+repair_radius_tooltip: Damaged wall tiles up to this many tiles from the drawn line are repaired too, nearest the start of the stroke first, so if the stone runs out the tiles closest to where you started get repaired. 0 repairs only the tiles on the line.
+repair_alt: Hold Alt to build walls as usual
+repair_alt_tooltip: Holding Alt while placing a wall that starts on a damaged tile builds it the normal way instead of only repairing.

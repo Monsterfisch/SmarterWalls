@@ -68,7 +68,15 @@
      searches again every tick (stuck, and a heavy frame cost). The wall/stairs rule now also
      keeps the diagonal when either wall is linked, so links always go both ways.
   11. A wall stroke that starts on a damaged wall tile only repairs (repairOnly): the route is
-     the line's damaged wall tiles and nothing else, so no new wall is built beside the repair.
+     the damaged wall tiles within repairRadius tiles of the line (0: only those on it) and
+     nothing else, so no new wall is built beside the repair. They are repaired nearest the
+     start of the stroke first, so when the stone runs out the tiles closest to where the
+     player started are the ones paid for. Holding Alt while placing (repairAlt) skips this
+     and the wall is drawn as usual. Every machine of a multiplayer game must build the same
+     wall, so the Alt state goes with the place-wall command: the drag handler sets bit 0x80
+     of the mapper (one byte in the command, every wall mapper is below 0x80) and placeWalls'
+     entry takes it off again before the game reads it. The check of the wall that placeWalls
+     runs first (validateWallBuildPath, called from placeWalls) uses the same answer.
      Walls flow round trees as well (flowTrees); the game builds straight through them.
   7. Assassins. With 5 on they climb onto raised crenellation parts too - the route search and
      the step that carries the climb out are opened together - so an outer row that is raised all
@@ -91,11 +99,23 @@ local DEFAULTS = { anyAngle = false, flow = false, aroundWalls = false, stairs =
   crenellations = false, walkableCrenellations = false, diagonalSiege = false, ladderWait = 10,
   crenellationHeights = false, diagonalStuck = false, crenellationAttached = false,
   crenellationTowers = false, stairsLowWalls = false, repairOnly = false, flowTrees = false,
-  lowTowerTiles = false }
+  lowTowerTiles = false, repairAlt = true, repairRadius = 3 }
 
 ---------------------------------------------------------------------------------------
 -- What the game's code looks like where this module touches it
 ---------------------------------------------------------------------------------------
+
+-- The click handler's Shift test (cmp [shift], edi / je); Alt is the dword after shift in the
+-- game's ModifierKeyState. Bytes +0x0C..+0x11 are wildcarded: Attack Move hooks them.
+local AOB_SHIFT_TEST = "39 3D ? ? ? ? 0F 84 ? ? ? ? ? ? ? ? ? ? 3B CF A1 ? ? ? ? 74 4B 83 F8 0A "
+  .. "89 6C 24 2C 0F 8D"
+local SHIFT_TO_ALT = 4
+-- The drag handler queuing the place-wall command (GCT 0x19): parameters x1, y1, x2, y2,
+-- mapper (sent as one byte), budget; +0x1C = mov [mapper parameter], ecx.
+local AOB_PLACE_COMMAND = "8B 0D ? ? ? ? A3 ? ? ? ? A1 ? ? ? ? 89 15 ? ? ? ? 8B 15 ? ? ? ? "
+  .. "89 0D ? ? ? ? 6A 19 B9"
+local PLACE_COMMAND_MAPPER = 0x1C
+local PLACE_VALIDATE_SEARCH = 0x60  -- placeWalls calls validateWallBuildPath within its first bytes
 
 -- The three functions that walk a dragged wall, with their first instructions (replayed by
 -- the entry hook) and, as offsets from the start, the step to the next tile, the top of the
@@ -345,6 +365,9 @@ local D_STAIRS = 0x7C          -- the drag is stairs
 local D_UNIT = 0x80            -- the unit to push off a crenellation, and UnitsState
 local D_UNITS_STATE = 0x84
 local D_LOW_STAIRS = 0xB0      -- 1: a low (wood) wall repairs damaged stairs too
+local D_PLACE_ALT = 0xB4       -- 0x100: the placeWalls call in progress was placed with Alt held
+local ALT_IN_REQUEST = 0x100   -- in the request's mapper dword: Alt held
+local ALT_IN_COMMAND = 0x80    -- in the place-wall command's mapper byte: Alt held
 local D_PATIENCE = 0x94        -- 1: the unit simply stopped there; more: ladder or walking
 local D_CREN_TILE = 0x98       -- a new crenellation: tile, TileMapState, x, y; lua's height, low
 local D_CREN_TMS = 0x9C
@@ -717,12 +740,32 @@ local function makeRouter(m, options)
     local x1, y1, x2, y2 = r.x1, r.y1, r.x2, r.y2
     -- A wall stroke that starts on a damaged wall tile only repairs: just the damaged wall
     -- tiles along the line are part of it, nothing new is built and nothing is charged for it.
-    if options.repairOnly and (r.mapper == M_WALL or r.mapper == M_WOODWALL)
+    -- Damaged wall tiles within repairRadius of the line count too, nearest the start first,
+    -- so the stone is spent from where the player started. Alt held: drawn as usual.
+    if options.repairOnly and not r.alt and (r.mapper == M_WALL or r.mapper == M_WOODWALL)
         and damagedWall(r.tms, x1, y1) then
-      local repair = {}
+      local radius = options.repairRadius or 0
+      local repair, seen = {}, {}
       for _, t in ipairs(options.anyAngle and straightLine(x1, y1, x2, y2) or gameLine(x1, y1, x2, y2)) do
-        if damagedWall(r.tms, t[1], t[2]) then repair[#repair + 1] = t end
+        for dy = -radius, radius do
+          for dx = -radius, radius do
+            local x, y = t[1] + dx, t[2] + dy
+            local id = y * MAP_SIZE + x
+            if dx * dx + dy * dy <= radius * radius + radius and not seen[id] then
+              seen[id] = true
+              if damagedWall(r.tms, x, y) then
+                local ox, oy = x - x1, y - y1
+                repair[#repair + 1] = { x, y, ox * ox + oy * oy, id }
+              end
+            end
+          end
+        end
       end
+      table.sort(repair, function(a, b)
+        if a[3] ~= b[3] then return a[3] < b[3] end
+        return a[4] < b[4]
+      end)
+      while #repair > MAX_PATH do repair[#repair] = nil end
       return repair
     end
     local line
@@ -740,8 +783,8 @@ local function makeRouter(m, options)
   return function()
     core.writeInteger(m.data + D_VALID, 0)
     local function at(offset) return core.readInteger(m.data + D_REQUEST + offset) end
-    local r = { x1 = at(0), y1 = at(4), x2 = at(8), y2 = at(0xC), mapper = at(0x10) & 0xFFFF,
-      tms = at(0x18) }
+    local r = { x1 = at(0), y1 = at(4), x2 = at(8), y2 = at(0xC), mapper = at(0x10) & 0xFF,
+      alt = at(0x10) & ALT_IN_REQUEST ~= 0, tms = at(0x18) }
     for _, v in ipairs({ r.x1, r.y1, r.x2, r.y2 }) do
       if v < 0 or v >= MAP_SIZE then return end
     end
@@ -1042,6 +1085,7 @@ local function enable(self, config)
   for name, default in pairs(DEFAULTS) do
     if type(default) == "boolean" then options[name] = setting(config, name) end
   end
+  options.repairRadius = number(config, "repairRadius", 0, 10)
   local routing = options.anyAngle or options.flow or options.repairOnly
   local restoring = options.stairs or options.crenellations
   if not routing and not restoring and not options.walkableCrenellations
@@ -1303,6 +1347,29 @@ local function enable(self, config)
       m.enclosed = validate + VALIDATE_ENCLOSED + 5 + core.readInteger(validate + VALIDATE_ENCLOSED + 1)
       expectBytes(m.enclosed, { 0x8B, 0x44, 0x24, 0x08, 0x56, 0xC1, 0xE0, 0x05 }, "the crenellation test")
       local starts = {validate = validate, preview = drag("preview"), place = drag("place")}
+      -- Alt held while placing (repairAlt): the drag handler puts it into the place-wall
+      -- command; the preview and the check while dragging read the key itself.
+      local altKey, placeReturn, commandSite = core.allocate(4, true), 0, nil
+      if options.repairOnly and options.repairAlt then
+        local found, shift = pcall(core.AOBScan, AOB_SHIFT_TEST)
+        local foundCommand, command = pcall(core.AOBScan, AOB_PLACE_COMMAND)
+        for i = 0, PLACE_VALIDATE_SEARCH do
+          local at = starts.place + i
+          if core.readByte(at) & 0xFF == 0xE8 and at + 5 + core.readInteger(at + 1) == validate then
+            placeReturn = at + 5
+            break
+          end
+        end
+        if not found or not foundCommand or placeReturn == 0 then
+          log(WARNING, "Smarter Walls: Alt does not switch the repair-only stroke off (the Alt key, "
+            .. "the place-wall command or placeWalls' wall check was not found)")
+          placeReturn = 0
+        else
+          expectBytes(command + PLACE_COMMAND_MAPPER, { 0x89, 0x0D }, "the place-wall command")
+          altKey = core.readInteger(shift + 2) + SHIFT_TO_ALT
+          commandSite = command + PLACE_COMMAND_MAPPER
+        end
+      end
       local route = luaFunction("working out a wall's route", makeRouter(m, options))
       local prepare = assemble(templates.prepare, { STATE = data, ROUTE = route, MAX_AGE = MAX_AGE })
       for name, f in pairs(FUNCTIONS) do
@@ -1320,8 +1387,15 @@ local function enable(self, config)
         local script = templates.entry:gsub("ORIGINAL", f.original)
         jumpTo(start, assemble(script, {
           STATE = data, ACTIVE = D_ON[name], IDX = D_IDX[name], FRESH = f.fresh, PREPARE = prepare,
-          RESUME = start + f.size,
+          RESUME = start + f.size, PLACE_ALT = D_PLACE_ALT, ALT_KEY = altKey,
+          PLACE_RETURN = placeReturn, ALT_REQUEST = ALT_IN_REQUEST, ALT_COMMAND = ALT_IN_COMMAND,
         }), f.size)
+      end
+      if commandSite ~= nil then
+        jumpTo(commandSite, assemble(templates.altCommand, {
+          ALT_KEY = altKey, ALT_COMMAND = ALT_IN_COMMAND,
+          MAPPER_PARAM = core.readInteger(commandSite + 2), RESUME = commandSite + 6,
+        }), 6)
       end
     end)
   end
