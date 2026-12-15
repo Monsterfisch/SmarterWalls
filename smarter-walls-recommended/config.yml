@@ -37,6 +37,12 @@ config-sparse:
         repairOnly:
           contents:
             suggested-value: true
+        repairRadius:
+          contents:
+            suggested-value: 3
+        repairAlt:
+          contents:
+            suggested-value: true
         crenellationHeights:
           contents:
             suggested-value: true

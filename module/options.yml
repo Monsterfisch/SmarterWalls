@@ -123,7 +123,7 @@ options:
     display: Number
     contents:
       type: integer
-      value: 3
+      value: 0
       min: 0
       max: 10
       step: 1
@@ -134,7 +134,7 @@ options:
     display: UCP2Switch
     contents:
       type: boolean
-      value: true
+      value: false
     header: '{{repair_alt}}'
     text: '{{repair_alt_tooltip}}'
 - url: smarter-walls.crenellationTowers
