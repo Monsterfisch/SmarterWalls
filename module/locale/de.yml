@@ -42,3 +42,5 @@ repair_radius: Reparatur-Radius um die gezogene Mauer
 repair_radius_tooltip: Beschädigte Mauerfelder bis zu so vielen Feldern neben der gezogenen Linie werden mit repariert, die nächsten am Startpunkt zuerst. Reicht der Stein nicht, werden also die Felder nahe am Start repariert. 0 repariert nur die Felder auf der Linie.
 repair_alt: Alt gedrückt halten, um normal zu bauen
 repair_alt_tooltip: Wird beim Setzen einer Mauer, die auf einem beschädigten Feld beginnt, Alt gehalten, wird sie normal gebaut statt nur zu reparieren.
+cren_siege: 'Nur neben Leitern und Belagerungstürmen'
+cren_siege_tooltip: 'Erhöhte Zinnen bleiben gesperrt wie im unveränderten Spiel. Nur die im Umkreis von 8 Feldern um eine angelegte Leiter oder einen angedockten Belagerungsturm sind begehbar, solange sie stehen. Assassinen klettern überall darüber.'

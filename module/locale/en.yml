@@ -42,3 +42,5 @@ repair_radius: Repair radius around the drawn wall
 repair_radius_tooltip: Damaged wall tiles up to this many tiles from the drawn line are repaired too, nearest the start of the stroke first, so if the stone runs out the tiles closest to where you started get repaired. 0 repairs only the tiles on the line.
 repair_alt: Hold Alt to build walls as usual
 repair_alt_tooltip: Holding Alt while placing a wall that starts on a damaged tile builds it the normal way instead of only repairing.
+cren_siege: 'Only next to ladders and siege towers'
+cren_siege_tooltip: 'Raised crenellations stay closed as in the unmodified game. Only the ones within 8 tiles of a placed ladder or docked siege tower can be crossed, for as long as it stands. Assassins can climb over them anywhere.'

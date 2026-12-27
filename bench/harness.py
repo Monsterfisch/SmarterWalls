@@ -94,6 +94,7 @@ class Host:
         c[b'writeCodeInteger'] = lambda a, v: (
             self.patched.append((int(a), struct.pack('<I', int(v) & MASK))),
             self.m.put32(int(a), int(v) & MASK))
+        c[b'setMemory'] = lambda a, v, n: self.m.write(int(a), bytes([int(v) & 0xFF]) * int(n))
         c[b'allocate'] = self.allocate
         c[b'allocateAssembly'] = self.allocate_assembly
         c[b'itob'] = lambda v: lua.table_from(list(struct.pack('<I', int(v) & MASK)))
@@ -105,6 +106,8 @@ class Host:
             loader[b'setAdditionalAICValue'] = lambda self_, name, handler, reset: self.aic.__setitem__(name.decode(), (handler, reset))
             mods = lua.table(); mods[b'aicloader'] = loader
             g[b'modules'] = mods
+        lua.execute(b'modules = modules or {}; modules["map-extensions"] = modules["map-extensions"] or '
+                    b'{ registerSection = function() return true end }')
         hk = lua.table()
         hk[b'registerHookCallback'] = lambda name, fn: self.after_init.append(fn)
         g[b'hooks'] = hk

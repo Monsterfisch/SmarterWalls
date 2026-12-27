@@ -81,7 +81,8 @@
   7. Assassins. With 5 on they climb onto raised crenellation parts too - the route search and
      the step that carries the climb out are opened together - so an outer row that is raised all
      along (a diagonal crenellation) no longer keeps them off. Diagonal climbs stay as the game
-     has them: its walk back from the goal refuses them.
+     has them: its walk back from the goal refuses them. With crenellationSiege the raised parts
+     stay closed for everyone else and assassins get their own way across (SIEGE.trace).
   Stairs and crenellations are routed too: crenellations around undamaged walls like walls,
   stairs only in straight steps (the game's stairs never step diagonally) and around every
   wall, since the game ends stairs at the first wall they meet. Each route step also lowers
@@ -98,6 +99,7 @@ local MODULE_NAME = "smarter-walls"
 local DEFAULTS = { anyAngle = false, flow = false, aroundWalls = false, stairs = false,
   crenellations = false, walkableCrenellations = false, diagonalSiege = false, ladderWait = 10,
   crenellationHeights = false, diagonalStuck = false, crenellationAttached = false,
+  crenellationSiege = true,
   crenellationTowers = false, stairsLowWalls = false, repairOnly = false, flowTrees = false,
   lowTowerTiles = false, repairAlt = false, repairRadius = 0 }
 
@@ -307,6 +309,19 @@ local PUSH_RADIUS = 4
 local ATTACH_DEPTH = 6
 local RELINK_QUEUE = 256
 local ATTACH_QUEUE = 256
+-- With crenellationSiege a crenellation can be crossed only within this many steps of a ladder or
+-- a docked siege tower (enough for one ATTACH_DEPTH + 2 rows deep).
+local SIEGE = { reach = 8, list = 8192,
+  -- updateSeparateAreaTileMap: mov eax, [ticks until the next update] / sub eax, ebx / cmp eax, ecx
+  areaWait = "A1 ? ? ? ? 2B C3 3B C1 A3 ? ? ? ? 7E 0A",
+  climbs = 0x1084,             -- the path finder's climb records, 200 of 0x204 bytes
+  -- Assassins cross raised parts anywhere. In the search each climb test (12 bytes) jumps 0xBF on
+  -- to refuse and goes on 0x4E after its start when the step is fine; 0x17 after it the building map.
+  buildings = { 0x203 + 0x17, { 0x66, 0x83, 0x3C, 0x4D } },
+  -- traceAndCommitPathPlan mode 3: test [flags], edi / je / jmp / test [flags], edi / jne
+  trace = "85 3C 95 ? ? ? ? 74 4C EB 09 85 3C 95 ? ? ? ? 75 41",
+  -- doMoveFromTileToTile, 0x102 after the climb test: a step with a path link
+  walk = { 0x102, { 0x39, 0x2D } } }
 local MAX_UNITS = 4096
 local TICKS_PER_SECOND = 40   -- at the default game speed
 local CHECK_TICKS = 16        -- each unit is looked at once in this many ticks
@@ -1132,6 +1147,8 @@ local function enable(self, config)
     core.setMemory(data, 0, DATA_SIZE)
     core.setMemory(record, 0, TILES + 16)
     if counts then core.setMemory(counts, 0, MAX_UNITS * 5) end
+    -- the next look at the crenellations under siege starts over
+    if SIEGE.last then core.writeInteger(SIEGE.last, 0x7FFFFFFF) end
     core.writeInteger(data + D_LOW_STAIRS, (options.stairs and options.stairsLowWalls) and 1 or 0)
   end
   resetWorldState()
@@ -1164,7 +1181,8 @@ local function enable(self, config)
       m.tms = tileMap()
       local linkSelf = scan(AOB_LINK_SELF, "the tile's link test")
       local neighbour = scan(AOB_LINK_NEIGHBOUR, "the neighboring tile's link test")
-      if not options.crenellationAttached then
+      local siegeScan, siegeLast = 0, 0
+      if not options.crenellationAttached and not options.crenellationSiege then
         write(linkSelf + LINK_SELF_IMM, { 0, 0, 0, 0 })
         write(neighbour + LINK_NEIGHBOUR_IMM, { 0, 0, 0, 0 })
       else
@@ -1180,7 +1198,11 @@ local function enable(self, config)
         local attachQueue = core.allocate(8 * ATTACH_QUEUE + 12, true)
         local attachStamp = core.allocate(4 * TILES, true)
         local attachCache = core.allocate(5 * TILES, true)
+        local siege = core.allocate(28 + 10 * SIEGE.list, true)
+        local siegeOpen = core.allocate(4 * TILES, true)
+        core.writeInteger(siege, 1)
         local attached = assemble(templates.attached, {
+          SIEGE = options.crenellationSiege and 1 or 0, SIEGE_GEN = siege, SIEGE_OPEN = siegeOpen,
           TILE_Y = tileY, TMS = m.tms, FLAGS = m.tms + TMS_FLAGS, DAMAGE = m.tms + TMS_DAMAGE,
           TILE_LIMIT = MAP_TILES, DEPTH = ATTACH_DEPTH, AQ = attachQueue, AD = attachQueue + 4 * ATTACH_QUEUE,
           AQ_MAX = ATTACH_QUEUE, GEN = attachQueue + 8 * ATTACH_QUEUE, STAMP = attachStamp,
@@ -1208,6 +1230,25 @@ local function enable(self, config)
           CACHE_ON = attachQueue + 8 * ATTACH_QUEUE + 4, CACHE_GEN = attachQueue + 8 * ATTACH_QUEUE + 8,
           DIRTY_A = dirtyA, DIRTY_B = dirtyB,
         }), RELINK_SIZE)
+        if options.crenellationSiege then
+          siegeLast = siege + 4
+          SIEGE.last = siegeLast
+          core.writeInteger(siegeLast, 0x7FFFFFFF)
+          siegeScan = assemble(templates.siegeScan, {
+            SIEGE_GEN = siege, SIEGE_LAST = siegeLast, CHANGED = siege + 8, FRESH = siege + 12,
+            COUNT = siege + 16, DIST = siege + 20, OLD_COUNT = siege + 24,
+            LIST = siege + 28, OLD = siege + 28 + 4 * SIEGE.list, LDIST = siege + 28 + 8 * SIEGE.list,
+            LNEW = siege + 28 + 9 * SIEGE.list, LIST_MAX = SIEGE.list, SIEGE_REACH = SIEGE.reach,
+            SIEGE_OPEN = siegeOpen, CLIMBS = paths + SIEGE.climbs, ROWS = m.rows,
+            TYPES = readOperand(freeTileSite, FREE_TILE_TYPES, "the building types"),
+            TILE_Y = tileY, TMS = m.tms, FLAGS = m.tms + TMS_FLAGS, TILE_LIMIT = MAP_TILES,
+            PATHS = paths, BUILD_LINKS = builder,
+            RGEN = relinkQueue + 8 * RELINK_QUEUE + 4, BUILT = relinkStamps + 4 * TILES,
+            CACHE_ON = attachQueue + 8 * ATTACH_QUEUE + 4, CACHE_GEN = attachQueue + 8 * ATTACH_QUEUE + 8,
+            DIRTY_A = dirtyA, DIRTY_B = dirtyB,
+            AREA_WAIT = core.readInteger(scan(SIEGE.areaWait, "the area update") + 1),
+          })
+        end
       end
 
       -- assassins may climb onto them as well, so a crenellation of any thickness or direction
@@ -1218,10 +1259,33 @@ local function enable(self, config)
       end
       local climb = scan(AOB_ASSASSIN_STEP, "the assassins' climbing step")
       local open = { core.itob(SIEGE_BLOCKED & ~F_RAISED) }
-      for _, at in ipairs(ASSASSIN_TARGET) do
-        write(search + at + 2, open)
+      if options.crenellationSiege then
+        -- closed raised parts have no path links: assassins get their own way across them
+        local flags, refused = m.tms + TMS_FLAGS, SIEGE_BLOCKED & ~F_RAISED
+        local buildings = readOperand(search, SIEGE.buildings, "the assassins' building test")
+        for _, at in ipairs(ASSASSIN_TARGET) do
+          local site = search + at
+          expectBytes(site + 8, { 0xBF, 0, 0, 0 }, "the assassins' climb test")
+          jumpTo(site, assemble(templates.assassinSearch, {
+            REFUSED = refused, BUILDINGS = buildings, RESUME = site + 12, SKIP = site + 12 + 0xBF,
+            ACCEPT = site + 0x4E,
+          }), 12)
+        end
+        local trace = scan(SIEGE.trace, "the assassins' walk back")
+        jumpTo(trace + 11, assemble(templates.assassinTrace, {
+          FLAGS = flags, ACCEPT = trace + 20, REJECT = trace + 20 + 0x41,
+        }), 9)
+        expectBytes(climb + SIEGE.walk[1], SIEGE.walk[2], "a step along a path link")
+        jumpTo(climb, assemble(templates.assassinStep, {
+          REFUSED = refused, FLAGS = flags, RESUME = climb + 8, REFUSE = climb + 8 + 0x23,
+          WALK = climb + SIEGE.walk[1],
+        }), 8)
+      else
+        for _, at in ipairs(ASSASSIN_TARGET) do
+          write(search + at + 2, open)
+        end
+        write(climb + 2, open)
       end
-      write(climb + 2, open)
 
       local destination = scan(AOB_DESTINATION, "where a unit is given a destination")
       local steps = core.allocate(8 * #DESTINATION_STEPS, true)
@@ -1259,7 +1323,7 @@ local function enable(self, config)
       local long = math.min(255, math.max(1,
         (number(config, "ladderWait", 1, 60) * TICKS_PER_SECOND + CHECK_TICKS - 1) // CHECK_TICKS))
       jumpTo(tick, assemble(templates.unitTick, {
-        STATE = data, TICKS = ticks,
+        STATE = data, TICKS = ticks, SIEGE_SCAN = siegeScan, SIEGE_LAST = siegeLast,
         UNITS_OFF = UNITS_FROM_STATE, TILES = TILES, FLAGS = m.tms + TMS_FLAGS, PUSH_OFF = pushOff,
         MAX_UNITS = MAX_UNITS, COUNTS = counts, LAST = counts + MAX_UNITS, LONG = long,
         RESUME = tick + UNIT_TICK_SIZE, CHAIN = chain or 0,

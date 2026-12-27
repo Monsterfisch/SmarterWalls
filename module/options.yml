@@ -165,6 +165,14 @@ options:
       value: false
     header: '{{cren_attached}}'
     text: '{{cren_attached_tooltip}}'
+  - url: smarter-walls.crenellationSiege
+    name: smarter-walls-crenellation-siege
+    display: UCP2Switch
+    contents:
+      type: boolean
+      value: true
+    header: '{{cren_siege}}'
+    text: '{{cren_siege_tooltip}}'
   category:
   - '{{balance_changes}}'
   - '{{cat_castle_access}}'

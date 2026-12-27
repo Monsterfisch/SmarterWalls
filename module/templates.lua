@@ -332,8 +332,66 @@ templates.forget = [[
 -- with no climb on its route (+0x294) is handed to lua at the first check; one using a
 -- ladder or still walking only after LONG checks, so troops queueing for a ladder down get
 -- time. Replays add edx, 1 / mov [esi], edx.
+-- Assassins only (crenellationSiege): raised parts stay closed for everyone else, so they have no
+-- path links. For an assassin a straight step between two wall tiles is allowed when one of them
+-- is a raised part, in all three places that judge a climb. ecx = the tile ahead, edi = its flags.
+templates.assassinSearch = [[
+  test edi, REFUSED
+  jnz SKIP
+  test edi, 0x100
+  jz RESUME
+  mov edx, [esp + 0x1C]
+  test edx, 0x100
+  jz RESUME
+  or edx, edi
+  test edx, 0x400000
+  jz RESUME
+  cmp dword [esp + 0x18], 0
+  jne SKIP
+  cmp word [ecx*2 + BUILDINGS], 0
+  jne SKIP
+  jmp ACCEPT
+]]
+
+-- The walk back from the goal: esi = the tile, edx = the one before it (rebuilt at ACCEPT).
+templates.assassinTrace = [[
+  mov edx, [edx*4 + FLAGS]
+  test edx, 0x100
+  jz ACCEPT
+  or edx, [esi*4 + FLAGS]
+  test edx, 0x400000
+  jnz ACCEPT
+  jmp REJECT
+]]
+
+-- The step itself: edx = the tile, ecx = the next one, edi = its flags. A step along the wall
+-- goes on as one with a path link does (WALK: eax = direction, edi popped).
+templates.assassinStep = [[
+  test edi, REFUSED
+  jnz REFUSE
+  test edi, 0x100
+  jz RESUME
+  mov esi, [edx*4 + FLAGS]
+  test esi, 0x100
+  jz RESUME
+  or esi, edi
+  test esi, 0x400000
+  jz RESUME
+  pop edi
+  mov eax, [esp + 0x18]
+  jmp WALK
+]]
+
 templates.unitTick = [[
   pushad
+if SIEGE_SCAN > 0
+  mov eax, [TICKS]
+  shr eax, 4
+  cmp eax, [SIEGE_LAST]
+  je siege_scanned
+  call SIEGE_SCAN
+siege_scanned:
+end if
   cmp edx, MAX_UNITS
   jae done
   mov eax, [TICKS]
@@ -554,6 +612,17 @@ templates.attached = [[
   xor eax, eax
   ret
 attached_valid:
+if SIEGE = 1
+; only round a ladder or a docked siege tower (siegeScan stamps the tiles)
+  push edx
+  mov edx, [SIEGE_GEN]
+  cmp [SIEGE_OPEN + eax*4], edx
+  pop edx
+  je attached_siege
+  xor eax, eax
+  ret
+attached_siege:
+end if
   push ebx
   push ecx
   push edx
@@ -650,6 +719,222 @@ finish:
   pop edx
   pop ecx
   pop ebx
+  ret
+]]
+
+-- Every 16 ticks (eax = ticks / 16): which crenellations are under siege. From every ladder in
+-- use (the path finder's climb records of type 1, their top tile) and every docked siege tower
+-- (building type 0x45, the ring round its 3x3) the crenellation tiles up to SIEGE_REACH steps
+-- away are stamped with SIEGE_GEN. Where a tile was opened or closed since the last time, its
+-- links and its neighbours' are rebuilt, and the area map is updated on the next tick instead of
+-- up to 200 ticks later. A jump in the ticks is another game (or a save): then every raised part
+-- on the map is rebuilt once, since the save's links may come from another setting.
+templates.siegeScan = [[
+  pushad
+  mov edx, eax
+  sub edx, [SIEGE_LAST]
+  mov [SIEGE_LAST], eax
+  mov dword [CHANGED], 0
+  mov dword [FRESH], 0
+  mov dword [COUNT], 0
+  mov dword [DIST], 0
+  inc dword [SIEGE_GEN]
+  cmp edx, 1
+  je ladders
+  mov dword [FRESH], 1
+  mov dword [OLD_COUNT], 0
+  inc dword [SIEGE_GEN]
+ladders:
+  mov ebx, CLIMBS + 0x204
+ladder:
+  cmp dword [ebx], 0
+  je ladder_next
+  cmp dword [ebx + 4], 1
+  jne ladder_next
+  mov esi, [ebx + 0x30]
+  mov eax, esi
+  call seed
+  call around
+ladder_next:
+  add ebx, 0x204
+  cmp ebx, CLIMBS + 200*0x204
+  jb ladder
+  mov ebx, TYPES + 0x32C
+tower:
+  cmp word [ebx], 0x45
+  jne tower_next
+  cmp word [ebx - 2], 0
+  je tower_next
+  cmp word [ebx - 2], 3
+  je tower_next
+  xor ecx, ecx
+tower_tile:
+  push ecx
+  movsx esi, word [ebx + 0x1E]
+tower_row:
+  cmp ecx, 3
+  jb tower_column
+  sub ecx, 3
+  inc esi
+  jmp tower_row
+tower_column:
+  movsx eax, word [ebx + 0x1C]
+  add eax, ecx
+  cmp esi, 400
+  jae tower_off
+  cmp eax, 400
+  jae tower_off
+  lea esi, [esi + esi*2]
+  mov esi, [ROWS + esi*4]
+  add esi, eax
+  call around
+tower_off:
+  pop ecx
+  inc ecx
+  cmp ecx, 9
+  jb tower_tile
+tower_next:
+  add ebx, 0x32C
+  cmp ebx, TYPES + 2000*0x32C
+  jb tower
+  xor ebx, ebx
+flood:
+  cmp ebx, [COUNT]
+  jae flooded
+  movzx eax, byte [LDIST + ebx]
+  cmp eax, SIEGE_REACH
+  jae flooded
+  inc eax
+  mov [DIST], eax
+  mov esi, [LIST + ebx*4]
+  call around
+  inc ebx
+  jmp flood
+flooded:
+  inc dword [RGEN]
+  inc dword [CACHE_GEN]
+  mov dword [CACHE_ON], 1
+  cmp dword [FRESH], 0
+  je closing
+  xor ebx, ebx
+fresh:
+  test dword [FLAGS + ebx*4], 0x400000
+  jz fresh_next
+  mov esi, ebx
+  call relinked
+fresh_next:
+  inc ebx
+  cmp ebx, TILE_LIMIT
+  jb fresh
+closing:
+  xor ebx, ebx
+closed:
+  cmp ebx, [OLD_COUNT]
+  jae opening
+  mov esi, [OLD + ebx*4]
+  mov eax, [SIEGE_GEN]
+  cmp [SIEGE_OPEN + esi*4], eax
+  je closed_next
+  call relinked
+closed_next:
+  inc ebx
+  jmp closed
+opening:
+  xor ebx, ebx
+opened:
+  cmp ebx, [COUNT]
+  jae settled
+  mov esi, [LIST + ebx*4]
+  mov [OLD + ebx*4], esi
+  cmp byte [LNEW + ebx], 0
+  je opened_next
+  call relinked
+opened_next:
+  inc ebx
+  jmp opened
+settled:
+  mov [OLD_COUNT], ebx
+  mov dword [CACHE_ON], 0
+  cmp dword [CHANGED], 0
+  je over
+  mov dword [DIRTY_A], 1
+  mov dword [DIRTY_B], 1
+  mov dword [AREA_WAIT], 1
+over:
+  popad
+  ret
+; the eight tiles round esi; keeps ebx/esi
+around:
+  cmp esi, TILE_LIMIT
+  jae around_done
+  movzx edi, word [TILE_Y + esi*2]
+  shl edi, 5
+  add edi, TMS
+  xor ebp, ebp
+around_next:
+  mov eax, [edi + ebp*4]
+  add eax, esi
+  call seed
+  inc ebp
+  cmp ebp, 8
+  jb around_next
+around_done:
+  ret
+; eax = a tile: listed when it is a crenellation not seen in this scan; keeps ebx/esi/edi/ebp
+seed:
+  cmp eax, TILE_LIMIT
+  jae seeded
+  mov edx, [FLAGS + eax*4]
+  and edx, 0x300
+  cmp edx, 0x300
+  jne seeded
+  mov edx, [SIEGE_GEN]
+  mov ecx, [SIEGE_OPEN + eax*4]
+  cmp ecx, edx
+  je seeded
+  cmp dword [COUNT], LIST_MAX
+  jae seeded
+  mov [SIEGE_OPEN + eax*4], edx
+  dec edx
+  cmp ecx, edx
+  mov ecx, [COUNT]
+  setne byte [LNEW + ecx]
+  mov [LIST + ecx*4], eax
+  mov edx, [DIST]
+  mov [LDIST + ecx], dl
+  inc dword [COUNT]
+seeded:
+  ret
+; esi = a tile whose state changed: rebuilds its links and its neighbours'; keeps ebx/esi
+relinked:
+  mov dword [CHANGED], 1
+  mov eax, esi
+  call rebuild
+  movzx edi, word [TILE_Y + esi*2]
+  shl edi, 5
+  add edi, TMS
+  xor ebp, ebp
+relinked_next:
+  mov eax, [edi + ebp*4]
+  add eax, esi
+  call rebuild
+  inc ebp
+  cmp ebp, 8
+  jb relinked_next
+  ret
+rebuild:
+  cmp eax, TILE_LIMIT
+  jae rebuilt
+  mov edx, [RGEN]
+  cmp [BUILT + eax*4], edx
+  je rebuilt
+  mov [BUILT + eax*4], edx
+  movzx ecx, word [TILE_Y + eax*2]
+  push eax
+  push ecx
+  mov ecx, PATHS
+  call BUILD_LINKS
+rebuilt:
   ret
 ]]
 

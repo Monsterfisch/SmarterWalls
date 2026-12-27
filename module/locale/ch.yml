@@ -42,3 +42,5 @@ repair_radius: Repair radius around the drawn wall
 repair_radius_tooltip: Damaged wall tiles up to this many tiles from the drawn line are repaired too, nearest the start of the stroke first, so if the stone runs out the tiles closest to where you started get repaired. 0 repairs only the tiles on the line.
 repair_alt: Hold Alt to build walls as usual
 repair_alt_tooltip: Holding Alt while placing a wall that starts on a damaged tile builds it the normal way instead of only repairing.
+cren_siege: '仅限云梯和攻城塔旁'
+cren_siege_tooltip: '抬高的垛口与原版一样不可通行,只有在已架设的云梯或已停靠的攻城塔8格以内才可通过。刺客可在任何地方翻越。'

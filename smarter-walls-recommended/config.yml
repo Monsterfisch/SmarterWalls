@@ -52,6 +52,9 @@ config-sparse:
         crenellationAttached:
           contents:
             suggested-value: true
+        crenellationSiege:
+          contents:
+            suggested-value: true
         diagonalSiege:
           contents:
             suggested-value: true

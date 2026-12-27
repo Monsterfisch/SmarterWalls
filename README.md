@@ -65,6 +65,9 @@ low ones. Repairing a crenellation uses the same rule.
 
 ### Troops can cross every crenellation
 
+With "Only next to ladders and siege towers" on (the default) this holds only within 8 tiles of a
+placed ladder or docked siege tower. Assassins can cross raised parts anywhere.
+
 Troops can walk across the raised parts of crenellations: troops coming up a ladder or a
 siege tower, assassins, and anyone else passing by. Ladders and siege towers can attach to
 them too, and assassins can climb up onto them, so crenellations of any thickness or
