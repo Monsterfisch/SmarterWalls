@@ -38,9 +38,9 @@ cat_building_repair_qol: İnşaat ve onarım
 cat_castle_access: Kale erişimi ve savunmaları
 cat_siege_sapping: Kuşatma ve lağım
 cat_walls_ladders: Surlar, merdivenler ve kuşatma merdivenleri
-repair_radius: Repair radius around the drawn wall
-repair_radius_tooltip: Damaged wall tiles up to this many tiles from the drawn line are repaired too, nearest the start of the stroke first, so if the stone runs out the tiles closest to where you started get repaired. 0 repairs only the tiles on the line.
-repair_alt: Hold Alt to build walls as usual
-repair_alt_tooltip: Holding Alt while placing a wall that starts on a damaged tile builds it the normal way instead of only repairing.
+repair_radius: Çizilen surun etrafındaki onarım yarıçapı
+repair_radius_tooltip: Çizilen hattan bu kadar kare uzağa kadar olan hasarlı sur kareleri de onarılır; başlangıç noktasına en yakın olanlardan başlanır, böylece taş biterse başlangıca en yakın kareler onarılmış olur. 0 yalnızca hat üzerindeki kareleri onarır.
+repair_alt: Surları normal şekilde inşa etmek için Alt tuşunu basılı tut
+repair_alt_tooltip: Hasarlı bir kareden başlayan bir sur yerleştirirken Alt tuşunu basılı tutmak, yalnızca onarmak yerine suru normal şekilde inşa eder.
 cren_siege: 'Yalnızca merdiven ve kuşatma kulelerinin yanında'
-cren_siege_tooltip: 'Yükseltilmiş mazgallar özgün oyundaki gibi kapalı kalır; yalnızca dayanmış bir merdivenin veya yanaşmış kuşatma kulesinin 8 kare yakınında geçilebilir. Suikastçılar her yerde üzerinden tırmanabilir.'
+cren_siege_tooltip: 'Yükseltilmiş mazgallar özgün oyundaki gibi kapalı kalır; yalnızca dayanmış bir merdivenin veya yanaşmış kuşatma kulesinin 8 kare yakınındakilerden, o ayakta kaldığı sürece geçilebilir. Suikastçılar her yerde üzerinden tırmanabilir.'

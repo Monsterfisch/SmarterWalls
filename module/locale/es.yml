@@ -38,9 +38,9 @@ cat_building_repair_qol: Construcción y reparación
 cat_castle_access: Acceso y defensas del castillo
 cat_siege_sapping: Asedio y zapa
 cat_walls_ladders: Muros, escaleras y escalas
-repair_radius: Repair radius around the drawn wall
-repair_radius_tooltip: Damaged wall tiles up to this many tiles from the drawn line are repaired too, nearest the start of the stroke first, so if the stone runs out the tiles closest to where you started get repaired. 0 repairs only the tiles on the line.
-repair_alt: Hold Alt to build walls as usual
-repair_alt_tooltip: Holding Alt while placing a wall that starts on a damaged tile builds it the normal way instead of only repairing.
+repair_radius: Radio de reparación alrededor de la muralla trazada
+repair_radius_tooltip: También se reparan las casillas de muralla dañadas hasta esta distancia de la línea trazada, empezando por las más cercanas al inicio del trazo, de modo que si se acaba la piedra se reparan primero las más próximas al principio. 0 repara solo las casillas de la línea.
+repair_alt: Mantener Alt para construir murallas como siempre
+repair_alt_tooltip: Mantener pulsado Alt al colocar una muralla que empieza en una casilla dañada la construye de forma normal en lugar de solo reparar.
 cren_siege: 'Solo junto a escalas y torres de asedio'
-cren_siege_tooltip: 'Las almenas elevadas siguen cerradas como en el juego original, salvo a 8 casillas o menos de una escala colocada o una torre de asedio acoplada. Los asesinos pueden treparlas en cualquier lugar.'
+cren_siege_tooltip: 'Las almenas elevadas siguen cerradas como en el juego original, salvo a 8 casillas o menos de una escala colocada o una torre de asedio acoplada, mientras siga en pie. Los asesinos pueden treparlas en cualquier lugar.'

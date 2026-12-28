@@ -38,9 +38,9 @@ cat_building_repair_qol: Строительство и ремонт
 cat_castle_access: Доступ в замок и укрепления
 cat_siege_sapping: Осада и подкопы
 cat_walls_ladders: Стены, лестницы и штурмовые лестницы
-repair_radius: Repair radius around the drawn wall
-repair_radius_tooltip: Damaged wall tiles up to this many tiles from the drawn line are repaired too, nearest the start of the stroke first, so if the stone runs out the tiles closest to where you started get repaired. 0 repairs only the tiles on the line.
-repair_alt: Hold Alt to build walls as usual
-repair_alt_tooltip: Holding Alt while placing a wall that starts on a damaged tile builds it the normal way instead of only repairing.
+repair_radius: Радиус ремонта вокруг проведённой стены
+repair_radius_tooltip: Повреждённые клетки стены на расстоянии до указанного числа клеток от проведённой линии тоже чинятся — сначала ближайшие к началу линии, чтобы при нехватке камня в первую очередь чинились клетки у начала. 0 чинит только клетки на самой линии.
+repair_alt: Удерживать Alt для обычной постройки стен
+repair_alt_tooltip: Удерживание Alt при прокладке стены, начинающейся с повреждённой клетки, строит её обычным способом вместо одного лишь ремонта.
 cren_siege: 'Только у лестниц и осадных башен'
-cren_siege_tooltip: 'Высокие зубцы закрыты, как в исходной игре. Пройти можно лишь в пределах 8 клеток от приставленной лестницы или осадной башни. Ассасины перелезают через них везде.'
+cren_siege_tooltip: 'Приподнятые зубцы остаются закрытыми, как в исходной игре. Пройти можно лишь по тем, что в пределах 8 клеток от приставленной лестницы или пристыкованной осадной башни, пока она стоит. Ассасины перелезают через них везде.'
