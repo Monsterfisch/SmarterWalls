@@ -38,9 +38,9 @@ cat_building_repair_qol: 建造与修复
 cat_castle_access: 城堡通行与防御工事
 cat_siege_sapping: 攻城与挖掘
 cat_walls_ladders: 城墙、楼梯与云梯
-repair_radius: Repair radius around the drawn wall
-repair_radius_tooltip: Damaged wall tiles up to this many tiles from the drawn line are repaired too, nearest the start of the stroke first, so if the stone runs out the tiles closest to where you started get repaired. 0 repairs only the tiles on the line.
-repair_alt: Hold Alt to build walls as usual
-repair_alt_tooltip: Holding Alt while placing a wall that starts on a damaged tile builds it the normal way instead of only repairing.
+repair_radius: 所画城墙周围的修复半径
+repair_radius_tooltip: 距离所画线条不超过此地块数的受损城墙地块也会一并修复，按离起点的距离由近到远进行，因此石料耗尽时会优先修好靠近起点的地块。设为 0 则仅修复线条上的地块。
+repair_alt: 按住 Alt 按常规方式建造城墙
+repair_alt_tooltip: 从受损地块开始放置城墙时按住 Alt，会按常规方式建造城墙，而不仅限于修复。
 cren_siege: '仅限云梯和攻城塔旁'
-cren_siege_tooltip: '抬高的垛口与原版一样不可通行,只有在已架设的云梯或已停靠的攻城塔8格以内才可通过。刺客可在任何地方翻越。'
+cren_siege_tooltip: '抬高的垛口与原版一样不可通行，只有在已架设的云梯或已停靠的攻城塔 8 个地块以内，且在其存续期间才可通过。刺客可在任何地方翻越。'

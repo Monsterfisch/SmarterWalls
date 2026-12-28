@@ -38,9 +38,9 @@ cat_building_repair_qol: ساخت و تعمیر
 cat_castle_access: دسترسی و استحکامات قلعه
 cat_siege_sapping: محاصره و نقب‌زنی
 cat_walls_ladders: دیوارها، پله‌ها و نردبان‌ها
-repair_radius: Repair radius around the drawn wall
-repair_radius_tooltip: Damaged wall tiles up to this many tiles from the drawn line are repaired too, nearest the start of the stroke first, so if the stone runs out the tiles closest to where you started get repaired. 0 repairs only the tiles on the line.
-repair_alt: Hold Alt to build walls as usual
-repair_alt_tooltip: Holding Alt while placing a wall that starts on a damaged tile builds it the normal way instead of only repairing.
+repair_radius: شعاع تعمیر در اطراف دیوار کشیده‌شده
+repair_radius_tooltip: کاشی‌های دیوار آسیب‌دیده تا این تعداد کاشی از خط کشیده‌شده نیز تعمیر می‌شوند، ابتدا نزدیک‌ترین‌ها به نقطهٔ شروع، تا اگر سنگ تمام شد کاشی‌های نزدیک‌تر به شروع تعمیر شده باشند. ۰ فقط کاشی‌های روی خط را تعمیر می‌کند.
+repair_alt: نگه داشتن Alt برای ساخت عادی دیوار
+repair_alt_tooltip: نگه داشتن Alt هنگام کشیدن دیواری که از یک کاشی آسیب‌دیده شروع می‌شود، آن را به‌جای فقط تعمیر، به‌صورت عادی می‌سازد.
 cren_siege: 'فقط کنار نردبان‌ها و برج‌های محاصره'
-cren_siege_tooltip: 'کنگره‌های بلند مانند بازی اصلی بسته می‌مانند، مگر تا ۸ خانه از نردبان گذاشته‌شده یا برج محاصرهٔ متصل. آدمکش‌ها همه‌جا می‌توانند از روی آن بالا بروند.'
+cren_siege_tooltip: 'کنگره‌های مرتفع مانند بازی اصلی بسته می‌مانند و فقط آن‌هایی که تا ۸ کاشی از نردبان گذاشته‌شده یا برج محاصرهٔ متصل فاصله دارند، تا زمانی که پابرجاست، قابل عبورند. آدمکش‌ها همه‌جا می‌توانند از روی آن‌ها بالا بروند.'
